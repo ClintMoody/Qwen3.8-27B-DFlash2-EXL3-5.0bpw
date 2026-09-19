@@ -70,6 +70,13 @@ downloads) — no manual fetching. Set `HF_TARGET_REPO` / `HF_DRAFT_REPO` in
   (discrete GPU: VRAM − 2 GB, unified/GB10: available RAM − 16 GB)
 - `CPU_CACHE_GB` — CPU second-tier cache knob (accepted but not yet active;
   see the 24 GB notes)
+- `VISION`: `1` loads the checkpoint's vision tower (~0.86 GiB) and accepts
+  OpenAI image parts (`{"type": "image_url", "image_url": {"url": ...}}`,
+  a `data:` URI or an http(s) URL). URLs that resolve to loopback, private,
+  link-local or metadata addresses are refused, re-checked on every redirect.
+  Works with every `DRAFT` mode; `dflash2` needs exllamav3 with the
+  draft-prefill embeddings fix (MiaAI-Lab/exllamav3 PR). Limits:
+  `MAX_IMAGE_MB`, `MAX_IMAGES_PER_REQUEST`, `IMAGE_FETCH_TIMEOUT`
 
 Concurrency note: the server generates one request at a time (batch-1
 speculative decoding); concurrent requests queue automatically. Measured on
