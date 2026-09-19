@@ -77,6 +77,8 @@ downloads) — no manual fetching. Set `HF_TARGET_REPO` / `HF_DRAFT_REPO` in
   Works with every `DRAFT` mode; `dflash2` needs exllamav3 with the
   draft-prefill embeddings fix (MiaAI-Lab/exllamav3 PR). Limits:
   `MAX_IMAGE_MB`, `MAX_IMAGES_PER_REQUEST`, `IMAGE_FETCH_TIMEOUT`
+- `DEFAULT_MAX_TOKENS`: per-reply cap for requests that send no
+  `max_tokens` (default 32768, see the output length note below)
 
 Concurrency note: the server generates one request at a time (batch-1
 speculative decoding); concurrent requests queue automatically. Measured on
@@ -95,6 +97,20 @@ visible `content` both draw from the same `max_tokens`. With a tight budget
 `content` at all, entirely consumed by the reasoning trace — clients
 expecting a quick, cheap warmup/probe call should budget generously rather
 than assuming a short `max_tokens` implies a short wait.
+
+Output length note: when a request sends no
+`max_tokens` (or `max_completion_tokens`), the server now allows the room left
+in the context window, capped at `DEFAULT_MAX_TOKENS` (default 32768). It used
+to fall back to a fixed 1024, which cut thinking-mode replies off
+mid-reasoning, and agents that never send a limit looped on "response
+truncated, continue" retries. The cap exists
+because the server runs one request at a time and a disconnected client does
+not cancel its job, so a reply stuck in a loop would otherwise hold the slot
+until the whole cache filled (seen once: 82K tokens from a 74-token prompt).
+32K still covers long reasoning. Requests that do send `max_tokens` are
+honoured, only clamped to the room left. To change the cap, set
+`DEFAULT_MAX_TOKENS` in `.env` and restart; `start.sh` exports it to the
+server.
 
 ## 24 GB GPUs (RTX 3090 / 4090)
 
